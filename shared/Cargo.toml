@@ -1,0 +1,12 @@
+[package]
+name = "shared"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+array2d = "0.3.2"
+geo = "0.31.0"
+graphrs = "0.11.16"
+itertools = "0.14.0"
+pathfinding = "4.14.0"
+zarray = "1.4.0"

@@ -1,0 +1,9 @@
+[package]
+name = "day7"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+array2d = "0.3.2"
+memoize = "0.5.1"
+shared = { version = "0.1.0", path = "../shared" }
