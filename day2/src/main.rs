@@ -28,11 +28,11 @@ mod tests {
 
     #[test]
     fn test_part_a_question1_sample() {
-        assert_eq!(part_a(Question::AltSample), 5);
+        assert_eq!(part_a(Question::Sample), 0);
     }
 
     #[test]
     fn test_part_b_question2_sample() {
-        assert_eq!(part_b(Question::Sample), 2);
+        assert_eq!(part_b(Question::Sample), 0);
     }
 }
