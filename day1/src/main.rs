@@ -26,17 +26,15 @@ fn part_a(question: Question) -> u32 {
     }
     println!("Counts: {:?}", counts);
 
-    let mut three_most_common = counts.values().cloned().collect::<Vec<_>>();
-    three_most_common.sort();
-    three_most_common.reverse();
-    println!("Three most common: {:?}", three_most_common);
+    let mut occurance_counts = counts.values().cloned().collect::<Vec<_>>();
+    occurance_counts.sort();
+    occurance_counts.reverse();
+    println!("occurance_counts: {:?}", occurance_counts);
 
     let top_three: Vec<_> = counts
         .iter()
         .filter(|(_k, v)| {
-            three_most_common[0] == **v
-                || three_most_common[1] == **v
-                || three_most_common[2] == **v
+            occurance_counts[0] == **v || occurance_counts[1] == **v || occurance_counts[2] == **v
         })
         .collect();
     println!("Top three: {:?}", top_three);
@@ -55,16 +53,14 @@ fn part_b(question: Question) -> u32 {
     }
     println!("Counts: {:?}", counts);
 
-    let mut three_most_common = counts.values().cloned().collect::<Vec<_>>();
-    three_most_common.sort();
-    println!("Three least common: {:?}", three_most_common);
+    let mut occurance_counts = counts.values().cloned().collect::<Vec<_>>();
+    occurance_counts.sort();
+    println!("occurance_counts: {:?}", occurance_counts);
 
     let top_three: Vec<_> = counts
         .iter()
         .filter(|(_k, v)| {
-            three_most_common[0] == **v
-                || three_most_common[1] == **v
-                || three_most_common[2] == **v
+            occurance_counts[0] == **v || occurance_counts[1] == **v || occurance_counts[2] == **v
         })
         .collect();
     println!("Bottom three: {:?}", top_three);
@@ -82,6 +78,6 @@ mod tests {
 
     #[test]
     fn test_part_b_question2_sample() {
-        assert_eq!(part_b(Question::Sample), 0);
+        assert_eq!(part_b(Question::Sample), 193050);
     }
 }
