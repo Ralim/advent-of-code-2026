@@ -21,6 +21,10 @@ fn distance_to_colour(current_spot: char, target_spot: char) -> usize {
 }
 fn part_a(question: Question) -> u32 {
     let instruction = &get_question_data_lines(ChallengeDay::Day2, question)[0];
+    run_robot(instruction)
+}
+
+fn run_robot(instruction: &String) -> u32 {
     let mut current_spot = 'r';
     let mut distance = 0;
     for next_spot in instruction.chars() {
@@ -31,7 +35,7 @@ fn part_a(question: Question) -> u32 {
     distance as u32
 }
 
-fn part_b(question: Question) -> usize {
+fn part_b(question: Question) -> u32 {
     let instruction = &get_question_data_lines(ChallengeDay::Day2, question)[0];
     // Sort all chars by roygbv
     let index_lookup = ['r', 'o', 'y', 'g', 'b', 'v'];
@@ -78,16 +82,7 @@ fn part_b(question: Question) -> usize {
         }
     }
     println!("output_instruction: {output_instruction:?}");
-    {
-        let mut current_spot = 'r';
-        let mut distance = 0;
-        for next_spot in output_instruction.chars() {
-            let d: usize = distance_to_colour(current_spot, next_spot);
-            distance += d as u32;
-            current_spot = next_spot;
-        }
-        distance as usize
-    }
+    run_robot(&output_instruction)
 }
 
 #[cfg(test)]
