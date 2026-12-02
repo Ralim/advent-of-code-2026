@@ -14,57 +14,46 @@ fn main() {
     t_b.join().unwrap();
 }
 
-fn part_a(question: Question) -> u32 {
+fn part_a(question: Question) -> u64 {
     let input_file = get_question_data_lines(ChallengeDay::Day1, question);
-    let numbers: Vec<u32> = input_file.iter().map(|s| s.parse().unwrap()).collect();
-    println!("Numbers: {:?}", numbers);
-
-    // Find the three most commonly occuring numbers
-    let mut counts = HashMap::new();
-    for &num in &numbers {
+    let mut counts: HashMap<u32, usize> = HashMap::with_capacity(input_file.len());
+    for line in &input_file {
+        let num: u32 = line.parse().expect("Invalid number in input");
         *counts.entry(num).or_insert(0) += 1;
     }
     println!("Counts: {:?}", counts);
+    let mut entries: Vec<(u32, usize)> = counts.into_iter().collect();
+    assert!(entries.len() >= 3, "Need at least 3 distinct numbers");
+    println!("occurance_counts: {:?}", entries);
 
-    let mut occurance_counts = counts.values().cloned().collect::<Vec<_>>();
-    occurance_counts.sort();
-    occurance_counts.reverse();
-    println!("occurance_counts: {:?}", occurance_counts);
+    // Find top 3 in sort
+    entries.select_nth_unstable_by(2, |a, b| b.1.cmp(&a.1));
 
-    let top_three: Vec<_> = counts
+    entries[..3]
         .iter()
-        .filter(|(_k, v)| {
-            occurance_counts[0] == **v || occurance_counts[1] == **v || occurance_counts[2] == **v
-        })
-        .collect();
-    println!("Top three: {:?}", top_three);
-    top_three[0].0 * top_three[1].0 * top_three[2].0
+        .map(|&(num, _count)| num as u64)
+        .product()
 }
 
-fn part_b(question: Question) -> u32 {
+fn part_b(question: Question) -> u64 {
     let input_file = get_question_data_lines(ChallengeDay::Day1, question);
-    let numbers: Vec<u32> = input_file.iter().map(|s| s.parse().unwrap()).collect();
-    println!("Numbers: {:?}", numbers);
-
-    // Find the three most commonly occuring numbers
-    let mut counts = HashMap::new();
-    for &num in &numbers {
+    let mut counts: HashMap<u32, usize> = HashMap::with_capacity(input_file.len());
+    for line in &input_file {
+        let num: u32 = line.parse().expect("Invalid number in input");
         *counts.entry(num).or_insert(0) += 1;
     }
     println!("Counts: {:?}", counts);
+    let mut entries: Vec<(u32, usize)> = counts.into_iter().collect();
+    assert!(entries.len() >= 3, "Need at least 3 distinct numbers");
+    println!("occurance_counts: {:?}", entries);
 
-    let mut occurance_counts = counts.values().cloned().collect::<Vec<_>>();
-    occurance_counts.sort();
-    println!("occurance_counts: {:?}", occurance_counts);
+    // Find top 3 in sort
+    entries.select_nth_unstable_by(2, |a, b| a.1.cmp(&b.1));
 
-    let top_three: Vec<_> = counts
+    entries[..3]
         .iter()
-        .filter(|(_k, v)| {
-            occurance_counts[0] == **v || occurance_counts[1] == **v || occurance_counts[2] == **v
-        })
-        .collect();
-    println!("Bottom three: {:?}", top_three);
-    top_three[0].0 * top_three[1].0 * top_three[2].0
+        .map(|&(num, _count)| num as u64)
+        .product()
 }
 
 #[cfg(test)]
