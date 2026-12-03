@@ -1,7 +1,7 @@
 use array2d::Array2D;
 use shared::{
-    ChallengeDay, Point, Question, array_safe_check_is_isize, get_question_data_to_grid,
-    point_is_positive_quadrant, rotate_line_90_degrees_clockwise,
+    ChallengeDay, Point, Question, array_safe_check_is_isize, find_all_items,
+    get_question_data_to_grid, point_is_positive_quadrant, rotate_line_90_degrees_clockwise,
 };
 fn main() {
     let t_a = std::thread::spawn(|| {
@@ -67,14 +67,7 @@ fn find_all_possible_right_angled_squares(grid: &Array2D<u8>) -> Vec<[Point; 4]>
     const TREE: u8 = b'#';
 
     // Find all tree positions as possible starting points
-    let mut trees: Vec<(isize, isize)> = Vec::new();
-    for r in 0..grid.num_rows() {
-        for c in 0..grid.num_columns() {
-            if grid[(r, c)] == TREE {
-                trees.push((r as isize, c as isize));
-            }
-        }
-    }
+    let trees = find_all_items(grid, TREE);
 
     let mut squares = Vec::new();
 
