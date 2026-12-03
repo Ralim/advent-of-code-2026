@@ -1,12 +1,7 @@
-use std::{
-    collections::HashSet,
-    hash::{DefaultHasher, Hash, Hasher},
-};
-
 use array2d::Array2D;
 use shared::{
-    ChallengeDay, Question, get_question_data_lines, get_question_data_to_grid, print_array,
-    rotate_array,
+    ChallengeDay, Point, Question, array_safe_check_is_isize, get_question_data_to_grid,
+    point_is_positive_quadrant, rotate_line_90_degrees_clockwise,
 };
 fn main() {
     let t_a = std::thread::spawn(|| {
@@ -25,112 +20,12 @@ fn part_a(question: Question) -> u32 {
     let start_file = get_question_data_to_grid(ChallengeDay::Day3, question);
     let max_square_size = start_file.row_len().min(start_file.column_len());
     // We want to find all possible squares
-    let mut input_file = start_file.clone();
-    let mut res = 0;
-
-    let rotations = rotations_to_cycle(start_file.row_len(), start_file.column_len());
-    let mut found_squares: HashSet<(usize, usize, usize, usize)> = HashSet::new();
-    for rotation in 0..rotations {
-        print_array(&input_file);
-        res += fun_name(&input_file, max_square_size, &mut found_squares);
-        rotate_around_center(&mut input_file);
-    }
-    res
-}
-fn gcd(mut a: usize, mut b: usize) -> usize {
-    while b != 0 {
-        let t = b;
-        b = a % b;
-        a = t;
-    }
-    a
+    find_all_grid_aligned_tree_squares(&start_file, max_square_size)
 }
 
-fn lcm(a: usize, b: usize) -> usize {
-    if a == 0 || b == 0 {
-        0
-    } else {
-        (a / gcd(a, b)) * b
-    }
-}
-
-/// Returns the number of 1-step ring rotations required for an R x C grid
-/// to return to its original configuration.
-pub fn rotations_to_cycle(rows: usize, cols: usize) -> usize {
-    let layers = rows.min(cols) / 2;
-    if layers == 0 {
-        // 0xN, Nx0, 1xN, or Nx1 grids do not rotate
-        return 1;
-    }
-
-    let mut total_rotations = 1;
-
-    for layer in 0..layers {
-        let h = rows - 2 * layer;
-        let w = cols - 2 * layer;
-
-        let ring_len = if h == 1 || w == 1 {
-            h.max(w)
-        } else {
-            2 * (h + w) - 4
-        };
-
-        total_rotations = lcm(total_rotations, ring_len);
-    }
-
-    total_rotations
-}
-pub fn rotate_around_center<T: Clone>(grid: &mut Array2D<T>) {
-    let rows = grid.num_rows();
-    let cols = grid.num_columns();
-    let layers = rows.min(cols) / 2;
-
-    for layer in 0..layers {
-        let top = layer;
-        let bottom = rows - 1 - layer;
-        let left = layer;
-        let right = cols - 1 - layer;
-
-        // Save the top-left corner of the current ring before overwriting
-        let temp = grid[(top, left)].clone();
-
-        // 1. Shift top row left
-        for c in left..right {
-            grid[(top, c)] = grid[(top, c + 1)].clone();
-        }
-
-        // 2. Shift right column up
-        for r in top..bottom {
-            grid[(r, right)] = grid[(r + 1, right)].clone();
-        }
-
-        // 3. Shift bottom row right
-        for c in (left + 1..=right).rev() {
-            grid[(bottom, c)] = grid[(bottom, c - 1)].clone();
-        }
-
-        // 4. Shift left column down
-        for r in (top + 2..=bottom).rev() {
-            grid[(r, left)] = grid[(r - 1, left)].clone();
-        }
-
-        // Place the saved top-left value into (top + 1, left)
-        grid[(top + 1, left)] = temp;
-    }
-}
-fn hash_array(grid: &Array2D<u8>) -> usize {
-    let mut s = DefaultHasher::new();
-    grid.hash(&mut s);
-    s.finish() as usize
-}
-fn fun_name(
-    input_file: &Array2D<u8>,
-    max_square_size: usize,
-    found_squares: &mut HashSet<(usize, usize, usize, usize)>,
-) -> u32 {
+fn find_all_grid_aligned_tree_squares(input_file: &Array2D<u8>, max_square_size: usize) -> u32 {
     let mut square_count = 0;
     const TREE: u8 = b'#';
-    let array_hash = hash_array(input_file);
     for square_size in 1..=max_square_size {
         // Wall all offsets
         for offset_x in 0..(input_file.row_len() - square_size) {
@@ -147,16 +42,12 @@ fn fun_name(
                 {
                     continue;
                 }
-                if found_squares.contains(&(offset_x, offset_y, square_size, array_hash)) {
-                    continue;
-                } else {
-                    found_squares.insert((offset_x, offset_y, square_size, array_hash));
-                }
+
                 // We have a square starting at (offset_x, offset_y)
-                println!(
-                    "Square of size {} starting at ({}, {})",
-                    square_size, offset_x, offset_y
-                );
+                // println!(
+                //     "Square of size {} starting at ({}, {})",
+                //     square_size, offset_x, offset_y
+                // );
                 square_count += 1;
             }
         }
@@ -164,18 +55,64 @@ fn fun_name(
     square_count
 }
 
-fn part_b(question: Question) -> usize {
-    let input_file = get_question_data_to_grid(ChallengeDay::Day3, question);
-    0
+fn part_b(question: Question) -> u32 {
+    let start_file = get_question_data_to_grid(ChallengeDay::Day3, question);
+    // We want to find all possible squares
+    find_all_possible_right_angled_squares(&start_file).len() as u32
 }
 
+fn find_all_possible_right_angled_squares(grid: &Array2D<u8>) -> Vec<[Point; 4]> {
+    let _rows = grid.num_rows() as isize;
+    let _cols = grid.num_columns() as isize;
+    const TREE: u8 = b'#';
+
+    // Find all tree positions as possible starting points
+    let mut trees: Vec<(isize, isize)> = Vec::new();
+    for r in 0..grid.num_rows() {
+        for c in 0..grid.num_columns() {
+            if grid[(r, c)] == TREE {
+                trees.push((r as isize, c as isize));
+            }
+        }
+    }
+
+    let mut squares = Vec::new();
+
+    // For every two pairs of starting tree's, compute the matching corner 3 and four and then see if those tree's exist
+    for &p1 in &trees {
+        for &p2 in &trees {
+            if p1 == p2 {
+                continue;
+            }
+            let (p3, p4) = rotate_line_90_degrees_clockwise((p1, p2));
+            if !point_is_positive_quadrant(&p3) {
+                continue;
+            }
+            if !point_is_positive_quadrant(&p4) {
+                continue;
+            }
+            // If p1 is the top left corner, continue
+            // Otherwise skip so we dont count squares 4 times
+            if !(p1 < p2 && p1 < p3 && p1 < p4) {
+                continue;
+            }
+            if array_safe_check_is_isize(grid, TREE, p3.0, p3.1)
+                && array_safe_check_is_isize(grid, TREE, p4.0, p4.1)
+            {
+                squares.push([(p1.0, p1.1), (p2.0, p2.1), (p3.0, p3.1), (p4.0, p4.1)]);
+            }
+        }
+    }
+
+    squares
+}
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn test_part_a_question1_sample() {
-        assert_eq!(part_a(Question::Sample), 6);
+        assert_eq!(part_a(Question::Sample), 91); // Was tested at 30, but later sample
     }
 
     #[test]
