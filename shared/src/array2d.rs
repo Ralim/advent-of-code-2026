@@ -2,7 +2,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use array2d::Array2D;
 pub type ArrayPosition = (usize, usize);
-
+// Rotate arr 90 deg clockwise
 pub fn rotate_array(grid: &mut Array2D<u8>) {
     //Rotate the array 90 deg to the right
     // Do this by transposing the array, then reversing the rows
@@ -27,6 +27,7 @@ pub fn rotate_array(grid: &mut Array2D<u8>) {
         }
     }
 }
+
 pub fn print_array(array: &Array2D<u8>) {
     println!();
     for row_iter in array.rows_iter() {
@@ -52,6 +53,22 @@ pub fn print_array_bool(array: &Array2D<bool>) {
     println!();
 }
 
+pub fn array_safe_check_is_usize(array: &Array2D<u8>, target: u8, row: usize, col: usize) -> bool {
+    if row < array.num_columns() && col < array.num_rows() {
+        array[(row as usize, col as usize)] == target
+    } else {
+        false
+    }
+}
+pub fn array_safe_check_is_isize(array: &Array2D<u8>, target: u8, row: isize, col: isize) -> bool {
+    if row < 0 || col < 0 {
+        false
+    } else if row < array.num_columns() as isize && col < array.num_rows() as isize {
+        array[(row as usize, col as usize)] == target
+    } else {
+        false
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Directions {
     UP,
