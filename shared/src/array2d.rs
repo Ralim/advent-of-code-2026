@@ -1,7 +1,9 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use array2d::Array2D;
 pub type ArrayPosition = (usize, usize);
 
-pub fn rotate_array(mut grid: Array2D<u8>) -> Array2D<u8> {
+pub fn rotate_array(grid: &mut Array2D<u8>) {
     //Rotate the array 90 deg to the right
     // Do this by transposing the array, then reversing the rows
     assert_eq!(grid.row_len(), grid.column_len());
@@ -24,7 +26,6 @@ pub fn rotate_array(mut grid: Array2D<u8>) -> Array2D<u8> {
             grid.set(r, grid.num_columns() - c - 1, tmp).unwrap();
         }
     }
-    grid
 }
 pub fn print_array(array: &Array2D<u8>) {
     println!();
@@ -100,6 +101,7 @@ impl Directions {
         }
     }
 }
+
 pub fn move_grid_cursor_by_direction(
     array: &Array2D<u8>,
     direction: Directions,
@@ -115,7 +117,99 @@ pub fn move_grid_cursor_by_direction(
     }
 }
 
-//Given an array for dimensions, and a start and end position, returns the movement direction sequence to get from start to end
+fn greatest_common_divisor(mut a: usize, mut b: usize) -> usize {
+    while b != 0 {
+        let t = b;
+        b = a % b;
+        a = t;
+    }
+    a
+}
+
+fn lowest_common_multiple(a: usize, b: usize) -> usize {
+    if a == 0 || b == 0 {
+        0
+    } else {
+        (a / greatest_common_divisor(a, b)) * b
+    }
+}
+
+/// Returns the number of 1-step ring rotations required for an R x C grid
+/// to return to its original configuration.
+pub fn rotations_to_cycle(rows: usize, cols: usize) -> usize {
+    let layers = rows.min(cols) / 2;
+    if layers == 0 {
+        // 0xN, Nx0, 1xN, or Nx1 grids do not rotate
+        return 1;
+    }
+
+    let mut total_rotations = 1;
+
+    for layer in 0..layers {
+        let h = rows - 2 * layer;
+        let w = cols - 2 * layer;
+
+        let ring_len = if h == 1 || w == 1 {
+            h.max(w)
+        } else {
+            2 * (h + w) - 4
+        };
+
+        total_rotations = lowest_common_multiple(total_rotations, ring_len);
+    }
+
+    total_rotations
+}
+// Rotate a grid around its centre using a 90-degree clockwise rotation of concentric rings
+pub fn rotate_around_center<T: Clone>(grid: &mut Array2D<T>) {
+    let rows = grid.num_rows();
+    let cols = grid.num_columns();
+
+    let ring_count = rows.min(cols) / 2;
+
+    for layer in 0..ring_count {
+        let top = layer;
+        let bottom = rows - 1 - layer;
+        let left = layer;
+        let right = cols - 1 - layer;
+
+        // Save the top-left corner of the current ring before overwriting
+        let temp = grid[(top, left)].clone();
+
+        // 1. Shift top row left
+        for c in left..right {
+            grid[(top, c)] = grid[(top, c + 1)].clone();
+        }
+
+        // 2. Shift right column up
+        for r in top..bottom {
+            grid[(r, right)] = grid[(r + 1, right)].clone();
+        }
+
+        // 3. Shift bottom row right
+        for c in (left + 1..=right).rev() {
+            grid[(bottom, c)] = grid[(bottom, c - 1)].clone();
+        }
+
+        // 4. Shift left column down
+        for r in (top + 2..=bottom).rev() {
+            grid[(r, left)] = grid[(r - 1, left)].clone();
+        }
+
+        // Place the saved top-left value into (top + 1, left)
+        grid[(top + 1, left)] = temp;
+    }
+}
+
+// Get a u64 hash of the array that identifies it uniquely
+pub fn hash_array(grid: &Array2D<u8>) -> u64 {
+    //https://doc.rust-lang.org/std/hash/index.html
+    let mut s = DefaultHasher::new();
+    grid.hash(&mut s);
+    s.finish()
+}
+
+// Given an array for dimensions, and a start and end position, returns the movement direction sequence to get from start to end
 // Returns None if no path is found
 pub fn array_movement_sequence(
     array: &Array2D<u8>,
