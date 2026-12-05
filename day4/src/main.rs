@@ -1,4 +1,4 @@
-use shared::{ChallengeDay, Question, get_question_data_lines};
+use shared::{ChallengeDay, Question, get_question_data_line, get_question_data_lines};
 
 fn main() {
     let t_a = std::thread::spawn(|| {
@@ -54,8 +54,7 @@ fn part_a(question: Question) -> u32 {
 }
 
 fn part_b(question: Question) -> usize {
-    let input_file = get_question_data_lines(ChallengeDay::Day4, question);
-    let one_line = input_file.into_iter().collect::<String>();
+    let one_line = get_question_data_line(ChallengeDay::Day4, question);
     // We have the barcode line, any ? can be replaced by any colour
     let shortest_seq = count_shortest_repeating_sequence_to_make_barcode(one_line.as_bytes());
     println!("Shortest sequence: {} for {}", shortest_seq, one_line);
