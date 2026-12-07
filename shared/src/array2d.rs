@@ -1,4 +1,7 @@
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::{
+    hash::{DefaultHasher, Hash, Hasher},
+    io::{self, Write},
+};
 
 use array2d::Array2D;
 pub type ArrayPosition = (usize, usize);
@@ -51,6 +54,29 @@ pub fn print_array_bool(array: &Array2D<bool>) {
         println!();
     }
     println!();
+}
+
+pub fn write_grid_bitmap(grid: &Array2D<u8>, mut output: impl Write) -> io::Result<()> {
+    let (width, height) = (grid.num_columns(), grid.num_rows());
+    if width == 0 || height == 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty grid"));
+    }
+    write!(output, "P4\n{width} {height}\n")?;
+
+    // Netpbm P4 uses top-to-bottom rows, MSB-first pixels (1 is black),
+    // and pads each row to a byte boundary.
+    for row in grid.rows_iter() {
+        let mut pixel_byte = 0;
+        for (column, &cell) in row.enumerate() {
+            let bit_index = column % 8;
+            pixel_byte |= u8::from(cell == b'#') << (7 - bit_index);
+            if bit_index == 7 || column == width - 1 {
+                output.write_all(&[pixel_byte])?;
+                pixel_byte = 0;
+            }
+        }
+    }
+    output.flush()
 }
 
 pub fn array_safe_check_is_usize(array: &Array2D<u8>, target: u8, row: usize, col: usize) -> bool {
