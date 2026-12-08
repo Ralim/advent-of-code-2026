@@ -1,4 +1,3 @@
-use compressed_collections::{Deque, Stack};
 use shared::{ChallengeDay, Question, get_question_data_lines};
 fn main() {
     let t_a = std::thread::spawn(|| {
@@ -46,21 +45,18 @@ fn part_a(question: Question) -> String {
     }
     value[(start - 1)..(required_length - 1)].to_owned()
 }
-
-fn run_expansion_comp(mut value: String, n: usize) -> String {
-    //On each step N (starting with N=1), find the N letters that start from the Nth letter in the string,
-    // and copy those letters in the reverse order to the end of the string.
-    //
-    // So, step 1 would use just the first letter of the string,
-    // step 2 would use the 2 letters starting with the 2nd letter in the string,
-    // step 3 would use the 3 letters starting with the 3rd letter in the string, and so on.
-
-    let start = n - 1; // zero based
-    let end: usize = start + n;
-    // Append chunk reversed
-    value.push_str(&value[start..end].chars().rev().collect::<String>());
-
-    value
+// Find the largest value of n before n starts after the output
+//Computes triangle number sequence+start to find n step of triangle sequence
+fn find_required_n(start: usize, target: usize) -> (usize, usize) {
+    let mut n = 0;
+    let mut output_size = start;
+    loop {
+        output_size += n;
+        if output_size >= target {
+            return (output_size, n);
+        }
+        n += 1;
+    }
 }
 fn part_b(question: Question) -> String {
     let input_file = get_question_data_lines(ChallengeDay::Day8, question);
@@ -71,50 +67,53 @@ fn part_b(question: Question) -> String {
     start += 100000000000000;
     let length = input_file[2].split_once(':').unwrap().1;
     let length: usize = length.trim().parse().unwrap();
+    let (final_size, target_n) = find_required_n(seed.len(), start + length);
+    println!("n {target_n:?}");
+    // So an n of 14142135 is the last n before the password. 14142135 covers the password
+    // So we need to calculate what pattern that gave us based on our original seed
+    // Every run expands by the triangle number+ seed.len()
+    //
+    //  abc
+    // abca
+    // abcabc
+    // abcabc bac b= 3rd_slot+3, a = 3rd_slot+2 c = 3rd_slot+1 therefore nth digit = slot+(slot-n)
+    // on every run, we add the n digits starting at n, backwards. This means the pattern flips
+    //run number 14142135 gives us a final size of final_size
+    // That means that that run started at final_size-n
 
-    // Run expansion until it is long enough to contain the password
-    let mut compressed_stack: Deque<u8> = Deque::new();
-    for n in seed.as_bytes() {
-        compressed_stack.push_back(*n);
-    }
+    // We need to backtrack these digits
+    let start = start - 1; // Shift 0->1 based back
+    let mut indices: Vec<usize> = (start..start + length).collect();
 
-    let required_length = start + length;
-    let mut iter = 1;
-    let mut queue_length = seed.len();
+    // length of the current run of n digits
+    let mut current_size = final_size;
+    // what our current n is
+    let mut n = target_n;
 
-    while queue_length < required_length as usize {
-        // Collect the first "iter" bytes
-
-        let sequence: Vec<u8> = {
-            let mut seq = Vec::new();
-            for _ in 0..iter {
-                seq.push(compressed_stack.pop_front().unwrap());
+    let seed_indices = {
+        while n >= 1 {
+            if n % 10_000 == 0 {
+                println!("{n} {current_size}");
             }
-            seq
-        };
-        // println!("sequence: {sequence:?}");
-        for n in sequence.iter().rev() {
-            compressed_stack.push_back(*n);
-            queue_length += 1;
+            let this_pass_start = current_size - n;
+            // For each index, we need to shift it backwards
+            for indicy in indices.iter_mut() {
+                // In this chunk
+                if *indicy >= this_pass_start {
+                    let chunk_offset = *indicy - this_pass_start; // The output index we have stored is the pass start + the index in, where index in is the reversed pos in the prior chunk
+                    let chunk_end_would_be = (2 * n) - 1; // end of the chunk if we didn't reverse would be at (2*n)-1
+                    *indicy = chunk_end_would_be - (chunk_offset + 1); // This index maps back to where the end of the previous chunk would be, minus its reversed offset +1
+                }
+            }
+            current_size = this_pass_start; // We have stepped back the virtual size
+            n -= 1;
         }
-
-        for n in &sequence[1..] {
-            compressed_stack.push_front(*n);
-        }
-        queue_length -= 1;
-        iter += 1;
-        let prog = (queue_length as f64 / required_length as f64) * 100.0;
-        println!("iter {iter} - {queue_length} - {prog}%");
-    }
-    // the queue starts at iter
-    let offset = start - iter;
-    //Discard the offset bytes
-    for _ in 0..offset {
-        compressed_stack.pop_front();
-    }
-    // Take next len bytes
-    let result: Vec<u8> = compressed_stack.into_iter().take(length).collect();
-    String::from_utf8(result).unwrap()
+        indices
+    };
+    // for each index left, find it in seed
+    let seed_c: Vec<char> = seed.chars().collect();
+    let password: String = seed_indices.into_iter().map(|i| seed_c[i]).collect();
+    password
 }
 
 #[cfg(test)]

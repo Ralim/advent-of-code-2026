@@ -4,6 +4,4 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-compressed_collections = "0.4.0"
-graphrs = "0.12.0"
 shared = { version = "0.1.0", path = "../shared" }
