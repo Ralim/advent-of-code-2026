@@ -1,5 +1,5 @@
 use array2d::Array2D;
-use shared::{ChallengeDay, Question, get_question_data_lines, get_question_data_to_grid};
+use shared::{ChallengeDay, Question, get_question_data_to_grid};
 fn main() {
     let t_a = std::thread::spawn(|| {
         let ans = part_a(Question::Question);
@@ -48,23 +48,44 @@ fn time_to_print(v: u8) -> usize {
         _ => unreachable!(),
     }
 }
-fn infer_pipe(connectable: [Option<bool>; 4]) -> Option<u8> {
-    // Directions are above, below, left, right. Unknown neighbours impose no constraint.
-    const PIPE_CONNECTIONS: [(u8, [bool; 4]); 6] = [
-        (b'-', [false, false, true, true]),
-        (b'F', [false, true, false, true]),
-        (b'7', [false, true, true, false]),
-        (b'L', [true, false, false, true]),
-        (b'J', [true, false, true, false]),
-        (b'|', [true, true, false, false]),
-    ];
-    let mut candidates = PIPE_CONNECTIONS.into_iter().filter(|(_, connections)| {
-        connectable
-            .iter()
-            .zip(connections)
-            .all(|(known, connection)| known.is_none_or(|value| value == *connection))
+// Directions are above, below, left, right.
+const NEIGHBOUR_OFFSETS: [CellPosition; 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+const PIPE_CONNECTIONS: [(u8, [bool; 4]); 6] = [
+    (b'-', [false, false, true, true]),
+    (b'F', [false, true, false, true]),
+    (b'7', [false, true, true, false]),
+    (b'L', [true, false, false, true]),
+    (b'J', [true, false, true, false]),
+    (b'|', [true, true, false, false]),
+];
+
+fn get_possible_values(grid: &Array2D<u8>, position: CellPosition) -> impl Iterator<Item = u8> {
+    let connectable = NEIGHBOUR_OFFSETS.map(|offset| {
+        is_cell_connectable(
+            grid,
+            position,
+            (position.0 + offset.0, position.1 + offset.1),
+        )
     });
-    let (pipe, _) = candidates
+    get_matching_pipes(connectable)
+}
+
+fn get_matching_pipes(connectable: [Option<bool>; 4]) -> impl Iterator<Item = u8> {
+    PIPE_CONNECTIONS
+        .into_iter()
+        .filter(move |(_, connections)| {
+            // Unknown neighbours impose no constraint.
+            connectable
+                .iter()
+                .zip(connections)
+                .all(|(known, connection)| known.is_none_or(|value| value == *connection))
+        })
+        .map(|(pipe, _)| pipe)
+}
+
+fn infer_pipe(connectable: [Option<bool>; 4]) -> Option<u8> {
+    let mut candidates = get_matching_pipes(connectable);
+    let pipe = candidates
         .next()
         .unwrap_or_else(|| panic!("No pipe matches neighbour connections {connectable:?}"));
     if candidates.next().is_some() {
@@ -100,10 +121,10 @@ fn first_pass_solve(grid: &mut Array2D<u8>) {
                 let position = (row as i32, col as i32);
                 if grid.get(row, col) == Some(&b'.') {
                     // Cell is unknown and could be a possible item
-                    let above = is_cell_connectable(&*grid, position, (row as i32 - 1, col as i32));
-                    let below = is_cell_connectable(&*grid, position, (row as i32 + 1, col as i32));
-                    let left = is_cell_connectable(&*grid, position, (row as i32, col as i32 - 1));
-                    let right = is_cell_connectable(&*grid, position, (row as i32, col as i32 + 1));
+                    let above = is_cell_connectable(grid, position, (row as i32 - 1, col as i32));
+                    let below = is_cell_connectable(grid, position, (row as i32 + 1, col as i32));
+                    let left = is_cell_connectable(grid, position, (row as i32, col as i32 - 1));
+                    let right = is_cell_connectable(grid, position, (row as i32, col as i32 + 1));
                     if let Some(new_value) = infer_pipe([above, below, left, right]) {
                         items_changed = true;
                         grid.set(row, col, new_value).unwrap();
@@ -117,48 +138,98 @@ fn first_pass_solve(grid: &mut Array2D<u8>) {
 fn part_b(question: Question) -> usize {
     let mut grid = get_question_data_to_grid(ChallengeDay::Day9, question);
     first_pass_solve(&mut grid);
-    // Now the fisrt pass is solved, we want to solve all remaining squares so that it forms one giant connection
-    // DFS with backtracking
-
-    let mut remaining_nodes = grid
-        .enumerate_row_major()
-        .filter_map(|(pos, v)| if *v == b'.' { Some(pos) } else { None })
-        .collect::<Vec<_>>();
-
-    while let Some(pos) = remaining_nodes.pop() {
-        // If this node has _any_ incoming connections, try all connections that meet that one
-        let neighbours = (-1..=1)
-            .flat_map(|dy: i32| (-1..=1).map(move |dx| (dy, dx)))
-            .filter(|(dy, dx)| *dy != 0 || *dx != 0)
-            .map(|(dy, dx)| ((pos.0 as i32) + dy, (pos.1 as i32) + dx))
-            .filter(|(row, col)| {
-                *row >= 0
-                    && *col >= 0
-                    && *row < grid.num_rows() as i32
-                    && *col < grid.num_columns() as i32
-            })
-            .map(|pos| (pos, grid.get(pos.0 as usize, pos.1 as usize).unwrap()))
-            .collect::<Vec<_>>();
-        if neighbours.is_empty() {
-            remaining_nodes.push(pos); // Cant handle it
-            continue;
-        }
-        let one_sided_connections = neighbours
-            .iter()
-            .filter(|(_pos, v)| *v != &b'#')
-            .filter(|(_pos, v)| *v != &b'.')
-            .collect::<Vec<_>>();
-        if one_sided_connections.is_empty() {
-            remaining_nodes.push(pos); // Cant handle it
-            continue;
-        }
-        //Otherwise try all connections that link to all one_sided_connections
-        for possible_neighbour in one_sided_connections {}
+    if !solve_remaining(&mut grid) {
+        unreachable!("");
     }
 
     grid.enumerate_row_major()
         .map(|((row, col), v)| (1 + row + 1000 * col) * time_to_print(*v))
         .sum()
+}
+
+fn solve_remaining(grid: &mut Array2D<u8>) -> bool {
+    let circuit_positions = grid
+        .elements_row_major_iter()
+        .filter(|&&cell| cell != b'#')
+        .count();
+
+    // Find the next `.` to hunt down
+    let next_position = grid
+        .enumerate_row_major()
+        .find_map(|(position, &cell)| (cell == b'.').then_some(position));
+
+    if next_position.is_none() {
+        // We are either done or fucked
+        return grid
+            .enumerate_row_major()
+            .find(|(_, cell)| **cell != b'#')
+            .is_some_and(|(position, _)| complete_so_far(grid, position, circuit_positions));
+    }
+    let position = next_position.unwrap();
+
+    let candidates: Vec<_> =
+        get_possible_values(grid, (position.0 as i32, position.1 as i32)).collect();
+
+    for tile in candidates {
+        grid.set(position.0, position.1, tile).unwrap();
+        // Have we blocked ourselves (early check)
+        if complete_so_far(grid, position, circuit_positions) {
+            // Recurse DFS
+            if solve_remaining(grid) {
+                return true;
+            }
+        }
+        // Put back if not solvable
+        grid.set(position.0, position.1, b'.').unwrap();
+    }
+    false
+}
+
+fn complete_so_far(grid: &Array2D<u8>, start: (usize, usize), non_obsitcle_spots: usize) -> bool {
+    let start = (start.0 as i32, start.1 as i32);
+    let mut current = start;
+    //Prevent loop; keep n-1
+    let mut previous = None;
+    for visited_count in 1..=non_obsitcle_spots {
+        let &cell = grid.get(current.0 as usize, current.1 as usize).unwrap();
+        // Not yet done
+        if cell == b'.' {
+            return true;
+        }
+        // Find connection for the current cell
+        let connections = PIPE_CONNECTIONS
+            .iter()
+            .find(|(sym, _)| *sym == cell)
+            .map(|(_, c)| c)
+            .unwrap();
+
+        let mut next_spot = None;
+        for (offset, &connected) in NEIGHBOUR_OFFSETS.iter().zip(connections) {
+            let check_tile = (current.0 + offset.0, current.1 + offset.1);
+            if connected {
+                // We should connect to it but its not connectable. Like `-F`
+                if is_cell_connectable(grid, current, check_tile) == Some(false) {
+                    return false;
+                }
+                if Some(check_tile) != previous {
+                    next_spot = Some(check_tile);
+                }
+            }
+        }
+
+        if let Some(neighbour) = next_spot {
+            if neighbour == start {
+                // A closed loop is valid only if it contains every non-obstacle cell.
+                return visited_count == non_obsitcle_spots;
+            }
+            previous = Some(current);
+            current = neighbour;
+        } else {
+            // No new steps found
+            return false;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
