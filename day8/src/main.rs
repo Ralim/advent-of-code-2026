@@ -1,4 +1,4 @@
-use shared::{ChallengeDay, Question, get_question_data_lines};
+use shared::{ChallengeDay, DynamicCompressedBuffer, Question, get_question_data_lines};
 fn main() {
     let t_a = std::thread::spawn(|| {
         let ans = part_a(Question::Question);
@@ -8,8 +8,13 @@ fn main() {
         let ans = part_b(Question::Question);
         println!("Part B:{ans}");
     });
+    let t_bc = std::thread::spawn(|| {
+        let ans = part_b_crimes(Question::Question);
+        println!("Part B Crimes:{ans}");
+    });
     t_a.join().unwrap();
     t_b.join().unwrap();
+    t_bc.join().unwrap();
 }
 fn run_expansion(mut value: String, n: usize) -> String {
     //On each step N (starting with N=1), find the N letters that start from the Nth letter in the string,
@@ -58,6 +63,43 @@ fn find_required_n(start: usize, target: usize) -> (usize, usize) {
         n += 1;
     }
 }
+fn part_b_crimes(question: Question) -> String {
+    let input_file = get_question_data_lines(ChallengeDay::Day8, question);
+    let seed = input_file[0].split_once(':').unwrap().1;
+    let seed = seed.trim();
+    let start = input_file[1].split_once(':').unwrap().1;
+    let mut start: usize = start.trim().parse().unwrap();
+    let length = input_file[2].split_once(':').unwrap().1;
+    let length: usize = length.trim().parse().unwrap();
+    start += 100000000000000;
+    // Run expansion until it is long enough to contain the password
+    let required_length = start + length;
+    let mut value = DynamicCompressedBuffer::default();
+    //Inject seed
+    for c in seed.as_bytes() {
+        value.push_back(*c);
+    }
+    let mut iter = 1;
+    while value.len() < required_length as usize {
+        value = {
+            let start = iter - 1;
+            let end: usize = start + iter;
+            let chars: Vec<u8> = (start..end).rev().map(|index| value.get(index)).collect();
+            for c in chars {
+                value.push_back(c);
+            }
+            value
+        };
+        if iter % 10_000 == 0 {
+            println!("{iter} {}", value.len());
+        }
+        iter += 1;
+    }
+    let chars: Vec<u8> = ((start - 1)..(required_length - 1))
+        .map(|index| value.get(index))
+        .collect();
+    String::from_utf8_lossy(&chars).to_string()
+}
 fn part_b(question: Question) -> String {
     let input_file = get_question_data_lines(ChallengeDay::Day8, question);
     let seed = input_file[0].split_once(':').unwrap().1;
@@ -68,7 +110,7 @@ fn part_b(question: Question) -> String {
     let length = input_file[2].split_once(':').unwrap().1;
     let length: usize = length.trim().parse().unwrap();
     let (final_size, target_n) = find_required_n(seed.len(), start + length);
-    println!("n {target_n:?}");
+    // println!("n {target_n:?}");
     // So an n of 14142135 is the last n before the password. 14142135 covers the password
     // So we need to calculate what pattern that gave us based on our original seed
     // Every run expands by the triangle number+ seed.len()
@@ -92,9 +134,9 @@ fn part_b(question: Question) -> String {
 
     let seed_indices = {
         while n >= 1 {
-            if n % 10_000 == 0 {
-                println!("{n} {current_size}");
-            }
+            // if n % 10_000 == 0 {
+            //     println!("{n} {current_size}");
+            // }
             let this_pass_start = current_size - n;
             // For each index, we need to shift it backwards
             for indicy in indices.iter_mut() {

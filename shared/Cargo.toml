@@ -11,3 +11,9 @@ itertools = "0.15.0"
 pathfinding = "4.16.0"
 zarray = "1.4.0"
 linrow = "2.9.1"
+lz4_flex = { version = "0.14.2", default-features = false, features = [
+  "std",
+  "safe-encode",
+  "safe-decode",
+  "checked-decode",
+] }
