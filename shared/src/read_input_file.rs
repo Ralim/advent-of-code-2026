@@ -45,7 +45,7 @@ pub fn get_question_data_as_2d_matrices_lb_sep(
                 .map(|l| l.as_bytes().to_vec())
                 .filter(|row| !row.contains(&b':'))
                 .collect();
-            println!("Rows: {:?}", rows);
+            // println!("Rows: {:?}", rows);
             Array2D::from_rows(&rows).unwrap()
         })
         .collect()

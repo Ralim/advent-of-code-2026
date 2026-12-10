@@ -95,12 +95,12 @@ pub fn array_safe_check_is_isize(array: &Array2D<u8>, target: u8, row: isize, co
         false
     }
 }
-pub fn find_all_items(grid: &Array2D<u8>, target: u8) -> Vec<(isize, isize)> {
-    let mut trees: Vec<(isize, isize)> = Vec::new();
+pub fn find_all_items(grid: &Array2D<u8>, target: u8) -> Vec<(usize, usize)> {
+    let mut trees: Vec<(usize, usize)> = Vec::new();
     for r in 0..grid.num_rows() {
         for c in 0..grid.num_columns() {
             if grid[(r, c)] == target {
-                trees.push((r as isize, c as isize));
+                trees.push((r as usize, c as usize));
             }
         }
     }

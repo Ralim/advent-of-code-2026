@@ -10,7 +10,7 @@ pub fn maze_shortest_path<F>(
     end: (usize, usize),
     wall: u8,
     cost_fn: F,
-) -> Vec<(usize, usize)>
+) -> Option<Vec<(usize, usize)>>
 where
     F: Fn(u8) -> u32,
 {
@@ -44,17 +44,18 @@ where
     // Find shortest path from A to E using Dijkstra's algorithm
     let (path, _cost) = dijkstra(&row_col_to_index(start), successors, |&node| {
         node == row_col_to_index(end)
-    })
-    .unwrap();
+    })?;
 
     // Convert path from node indices back to (row, col) coordinates
-    path.into_iter()
-        .map(|node| {
-            let row = (node as usize) / maze.num_columns();
-            let col = (node as usize) % maze.num_columns();
-            (row, col)
-        })
-        .collect()
+    Some(
+        path.into_iter()
+            .map(|node| {
+                let row = (node as usize) / maze.num_columns();
+                let col = (node as usize) % maze.num_columns();
+                (row, col)
+            })
+            .collect(),
+    )
 }
 
 #[cfg(test)]
