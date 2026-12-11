@@ -6,5 +6,5 @@ edition = "2024"
 [dependencies]
 
 graphrs = "0.12.0"
-memoize = "0.6"
+
 shared = { version = "0.1.0", path = "../shared" }

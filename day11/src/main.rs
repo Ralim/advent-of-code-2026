@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use shared::{ChallengeDay, Question, get_question_data_lines};
 fn main() {
@@ -62,11 +62,11 @@ impl Instruction {
         // Reversing the conditional.
         // So if the given state would have been applied, we know it would have been if_applied
         // Would that have passed the condition?
-        if let Some(acc) = if_applied {
-            if self.matches_condition(acc) {
-                out[idx] = Some(acc);
-                idx += 1;
-            }
+        if let Some(acc) = if_applied
+            && self.matches_condition(acc)
+        {
+            out[idx] = Some(acc);
+            idx += 1;
         }
 
         // OR  condition did not hold, so `acc` passed through unchanged as `state`
@@ -100,6 +100,61 @@ impl From<String> for Instruction {
         Instruction { action, condition }
     }
 }
+/// Ripped from https://github.com/ryanq/ranged_set
+#[derive(Debug, Default)]
+struct RangeCollapser {
+    storage: BTreeSet<(i64, i64)>,
+}
+
+impl RangeCollapser {
+    fn insert(&mut self, value: i64) -> bool {
+        let mut start = value;
+        let mut end = value;
+        if let Some(&(previous_start, previous_end)) =
+            self.storage.range(..=(value, i64::MAX)).next_back()
+        {
+            if value <= previous_end {
+                return false;
+            }
+            if previous_end.checked_add(1) == Some(value) {
+                self.storage.remove(&(previous_start, previous_end));
+                start = previous_start;
+            }
+        }
+        if let Some(&(next_start, next_end)) = self.storage.range((value, i64::MIN)..).next()
+            && value.checked_add(1) == Some(next_start)
+        {
+            self.storage.remove(&(next_start, next_end));
+            end = next_end;
+        }
+        self.storage.insert((start, end));
+        true
+    }
+
+    /// Returns the number of distinct values, not the number of stored ranges.
+    fn len(&self) -> u128 {
+        self.storage
+            .iter()
+            .map(|&(start, end)| (i128::from(end) - i128::from(start) + 1) as u128)
+            .sum()
+    }
+
+    fn drain(&mut self) -> impl Iterator<Item = i64> + use<> {
+        std::mem::take(&mut self.storage)
+            .into_iter()
+            .flat_map(|(start, end)| start..=end)
+    }
+}
+
+impl FromIterator<i64> for RangeCollapser {
+    fn from_iter<T: IntoIterator<Item = i64>>(values: T) -> Self {
+        let mut set = Self::default();
+        for value in values {
+            set.insert(value);
+        }
+        set
+    }
+}
 
 fn part_b(question: Question) -> usize {
     let input_file = get_question_data_lines(ChallengeDay::Day11, question);
@@ -108,8 +163,8 @@ fn part_b(question: Question) -> usize {
 
     // Have to walk it backwards down every instruction to find all the ones that can produce 2026
     // Store only reachable signed states, not a dense set spanning the i64 range.
-    let mut current_state = HashSet::from([2026]);
-    let mut alt_set = HashSet::new();
+    let mut current_state = RangeCollapser::from_iter([2026]);
+    let mut alt_set = RangeCollapser::default();
     for (i, instruction) in instructions.iter().rev().enumerate() {
         println!("{i}/{instruction_count}");
         // For every state in current_state, apply the instruction in reverse to get all possible prior states
@@ -121,7 +176,7 @@ fn part_b(question: Question) -> usize {
         }
         (current_state, alt_set) = (alt_set, current_state);
     }
-    current_state.len()
+    current_state.len() as usize
 }
 
 fn run_computer(mut acc: i64, instructions: Vec<Instruction>) -> i64 {
