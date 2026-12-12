@@ -57,9 +57,7 @@ pub fn find_middle(mut graph: Graph<u32, ()>) -> u32 {
             // Single inner node is left
             //the one delta is the middle
             return *weights
-                .iter()
-                .filter(|(n, _)| !outer_nodes.contains(&n))
-                .next()
+                .iter().find(|(n, _)| !outer_nodes.contains(n))
                 .unwrap()
                 .0;
         }

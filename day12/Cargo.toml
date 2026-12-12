@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 array2d = "0.3.2"
+pathfinding = "4.16.0"
 shared = { version = "0.1.0", path = "../shared" }

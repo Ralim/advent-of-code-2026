@@ -5,6 +5,12 @@ use std::{
 
 use array2d::Array2D;
 pub type ArrayPosition = (usize, usize);
+
+pub fn lines_to_grid(lines: Vec<String>) -> Array2D<u8> {
+    let rows: Vec<Vec<u8>> = lines.into_iter().map(String::into_bytes).collect();
+    Array2D::from_rows(&rows).unwrap_or_else(|e| panic!("Room rows are not rectangular: {e:?}"))
+}
+
 // Rotate arr 90 deg clockwise
 pub fn rotate_array(grid: &mut Array2D<u8>) {
     //Rotate the array 90 deg to the right
@@ -81,7 +87,7 @@ pub fn write_grid_bitmap(grid: &Array2D<u8>, mut output: impl Write) -> io::Resu
 
 pub fn array_safe_check_is_usize(array: &Array2D<u8>, target: u8, row: usize, col: usize) -> bool {
     if row < array.num_columns() && col < array.num_rows() {
-        array[(row as usize, col as usize)] == target
+        array[(row, col)] == target
     } else {
         false
     }
@@ -100,7 +106,7 @@ pub fn find_all_items(grid: &Array2D<u8>, target: u8) -> Vec<(usize, usize)> {
     for r in 0..grid.num_rows() {
         for c in 0..grid.num_columns() {
             if grid[(r, c)] == target {
-                trees.push((r as usize, c as usize));
+                trees.push((r, c));
             }
         }
     }
@@ -289,12 +295,11 @@ pub fn array_movement_sequence(
                 }
             }
         }
-        if let Some(direction) = best_direction {
+        {
+            let direction = best_direction?;
             steps.push(direction);
             current_position =
                 move_grid_cursor_by_direction(array, direction, current_position).unwrap();
-        } else {
-            return None;
         }
     }
     Some(steps)
