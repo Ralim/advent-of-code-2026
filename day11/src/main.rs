@@ -48,32 +48,45 @@ impl Instruction {
         }
     }
 
-    fn reverse_apply(&self, state: i64) -> [Option<i64>; 2] {
-        let mut out = [None, None];
-        let mut idx = 0;
-        let if_applied = match self.action {
-            // state = acc + x  =>  acc = state - x
-            Action::Add(x) => state.checked_sub(x),
-            // state = x - acc  =>  acc = x - state
-            Action::LessAcc(x) => x.checked_sub(state),
+    // Reverse apply to a whole range at once; to avoid expanding<->contracting ranges
+    // Returns up to two ranges, since an instruction can split
+    // So provide in th range of possibilities and then it can be sliced into two based on the condition
+    fn reverse_apply_ranged(&self, (start, end): (i64, i64)) -> [Option<(i64, i64)>; 2] {
+        let (start, end) = (start, end);
+
+        let (min, max) = (i64::MIN, i64::MAX);
+
+        let intersect = |(start, end): (i64, i64), (lower, upper): (i64, i64)| {
+            let (start, end) = (start.max(lower).max(min), end.min(upper).min(max));
+            (start <= end).then_some((start, end))
         };
 
-        // println!("State {state} ->{self:?} ->  {if_applied}");
-        // Reversing the conditional.
-        // So if the given state would have been applied, we know it would have been if_applied
-        // Would that have passed the condition?
-        if let Some(acc) = if_applied
-            && self.matches_condition(acc)
-        {
-            out[idx] = Some(acc);
-            idx += 1;
-        }
+        // For start and end, calculate the inverse; since the range moves at once (linear)
+        let inverse = match self.action {
+            Action::Add(x) => (start - x, end - x),
+            Action::LessAcc(x) => (x - end, x - start),
+        };
 
-        // OR  condition did not hold, so `acc` passed through unchanged as `state`
-        if !self.matches_condition(state) && out[..idx].iter().all(|&prev| prev != Some(state)) {
-            out[idx] = Some(state);
-        }
-        out
+        // based on condition; we then have to selected either the new inverse as is (always runs)
+        // Or we have to take the new range and the slice it based on the condition value which will make one chunk of the range unaffected and one chunk affected
+        let (condition, unchanged) = match self.condition {
+            Condition::LessThan(x) => (
+                // The inverse only applies to min -> x-1. At x it flips
+                (min, x - 1),
+                // From x -> max; we do nada and leave this section unchanged
+                intersect((start, end), (x, max)),
+            ),
+            Condition::GreaterThan(x) => (
+                // Greater than, so for x+1 -> max we want to apply the inverse
+                (x + 1, max),
+                // From min -> x we do nada and leave this section unchanged
+                intersect((start, end), (min, x)),
+            ),
+            // Always apply the change
+            Condition::True => ((min, max), None),
+        };
+
+        [intersect(inverse, condition), unchanged]
     }
 }
 impl From<String> for Instruction {
@@ -107,6 +120,7 @@ struct RangeCollapser {
 }
 
 impl RangeCollapser {
+    // Insert a single value
     fn insert(&mut self, value: i64) -> bool {
         let mut start = value;
         let mut end = value;
@@ -130,6 +144,24 @@ impl RangeCollapser {
         self.storage.insert((start, end));
         true
     }
+    // Insert a whole range
+    fn insert_range(&mut self, (mut start, mut end): (i64, i64)) {
+        if let Some(&(previous_start, previous_end)) =
+            self.storage.range(..=(start, i64::MAX)).next_back()
+            && previous_end.saturating_add(1) >= start
+        {
+            self.storage.remove(&(previous_start, previous_end));
+            start = previous_start;
+            end = end.max(previous_end);
+        }
+        while let Some(&(next_start, next_end)) = self.storage.range((start, i64::MIN)..).next()
+            && next_start <= end.saturating_add(1)
+        {
+            self.storage.remove(&(next_start, next_end));
+            end = end.max(next_end);
+        }
+        self.storage.insert((start, end));
+    }
 
     /// Returns the number of distinct values, not the number of stored ranges.
     fn len(&self) -> u128 {
@@ -139,10 +171,9 @@ impl RangeCollapser {
             .sum()
     }
 
-    fn drain(&mut self) -> impl Iterator<Item = i64> + use<> {
-        std::mem::take(&mut self.storage)
-            .into_iter()
-            .flat_map(|(start, end)| start..=end)
+    // Yield all ranges
+    fn drain(&mut self) -> impl Iterator<Item = (i64, i64)> + use<> {
+        std::mem::take(&mut self.storage).into_iter()
     }
 }
 
@@ -163,15 +194,20 @@ fn part_b(question: Question) -> usize {
 
     // Have to walk it backwards down every instruction to find all the ones that can produce 2026
     // Store only reachable signed states, not a dense set spanning the i64 range.
+
     let mut current_state = RangeCollapser::from_iter([2026]);
     let mut alt_set = RangeCollapser::default();
     for (i, instruction) in instructions.iter().rev().enumerate() {
         println!("{i}/{instruction_count}");
-        // For every state in current_state, apply the instruction in reverse to get all possible prior states
+        // Reverse whole ranges without enumerating their individual values.
 
         for state in current_state.drain() {
-            for value in instruction.reverse_apply(state).into_iter().flatten() {
-                alt_set.insert(value);
+            for value in instruction
+                .reverse_apply_ranged(state)
+                .into_iter()
+                .flatten()
+            {
+                alt_set.insert_range(value);
             }
         }
         (current_state, alt_set) = (alt_set, current_state);
@@ -197,7 +233,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_part_a_question1_sample() {
+    fn test_part_a_question2_sample() {
         assert_eq!(part_a(Question::Sample), 3545);
     }
 
