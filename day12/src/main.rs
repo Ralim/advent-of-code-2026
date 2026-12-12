@@ -236,6 +236,13 @@ impl Room {
 
 fn part_a(question: Question) -> usize {
     let rooms = get_rooms(ChallengeDay::Day12, question);
+    for r in &rooms {
+        let locations = DoorLocation::ALL
+            .iter()
+            .map(|d| r.1.get_door_position(*d))
+            .collect::<Vec<_>>();
+        println!("Room {} -> {:?}", r.0, locations);
+    }
     // The fully expanded room is ~19^9 tiles a side, far too big to search directly. Each level only
     // needs the door to door costs of the level below, so build those costs up level by level.
     let costs = {
