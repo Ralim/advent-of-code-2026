@@ -67,7 +67,10 @@ fn find_all_possible_right_angled_squares(grid: &Array2D<u8>) -> Vec<[Point; 4]>
     const TREE: u8 = b'#';
 
     // Find all tree positions as possible starting points
-    let trees = find_all_items(grid, TREE);
+    let trees = find_all_items(grid, TREE)
+        .into_iter()
+        .map(|(r, c)| (r as isize, c as isize))
+        .collect::<Vec<_>>();
 
     let mut squares = Vec::new();
 

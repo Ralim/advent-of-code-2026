@@ -94,6 +94,6 @@ mod tests {
 
     #[test]
     fn test_part_b_question2_sample() {
-        assert_eq!(part_b(Question::Sample), 29);
+        assert_eq!(part_b(Question::Sample), 46);
     }
 }

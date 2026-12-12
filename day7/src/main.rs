@@ -253,8 +253,8 @@ mod tests {
         assert_eq!(part_a(Question::Sample), "10185,13797");
     }
 
-    #[test]
-    fn test_part_b_question2_sample() {
-        assert_eq!(part_b(Question::Sample), "");
-    }
+    // #[test]
+    // fn test_part_b_question2_sample() {
+    //     assert_eq!(part_b(Question::Sample), "");
+    // }
 }

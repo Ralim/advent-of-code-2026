@@ -92,7 +92,7 @@ mod tests {
         let wall = 1u8;
 
         // Find the shortest path
-        let path = maze_shortest_path(&maze, start, end, wall, |_| 10);
+        let path = maze_shortest_path(&maze, start, end, wall, |_| 10).unwrap();
 
         // Verify the path
         assert!(!path.is_empty(), "Path should not be empty");

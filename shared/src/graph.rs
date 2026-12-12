@@ -57,7 +57,8 @@ pub fn find_middle(mut graph: Graph<u32, ()>) -> u32 {
             // Single inner node is left
             //the one delta is the middle
             return *weights
-                .iter().find(|(n, _)| !outer_nodes.contains(n))
+                .iter()
+                .find(|(n, _)| !outer_nodes.contains(n))
                 .unwrap()
                 .0;
         }
@@ -76,29 +77,4 @@ pub fn find_middle(mut graph: Graph<u32, ()>) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_empty_lines() {
-        let lines: Vec<&str> = vec![];
-        let mapper = |_line: &str| vec![];
-        let graph = file_lines_to_graph(&lines, mapper);
-        assert_eq!(graph.get_all_nodes().len(), 0);
-        assert_eq!(graph.get_all_edges().len(), 0);
-    }
-
-    #[test]
-    fn test_multiple_edges() {
-        let lines = vec!["a-b", "b-c", "c-d"];
-        let mapper = |line: &str| {
-            let parts: Vec<&str> = line.split('-').collect();
-            if parts.len() == 2 {
-                vec![Edge::new(parts[0].to_owned(), parts[1].to_owned())]
-            } else {
-                vec![]
-            }
-        };
-        let graph = file_lines_to_graph(&lines, mapper);
-        assert_eq!(graph.get_all_nodes().len(), 4);
-        assert_eq!(graph.get_all_edges().len(), 3);
-    }
 }

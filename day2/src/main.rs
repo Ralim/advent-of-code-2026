@@ -16,8 +16,7 @@ fn distance_to_colour(current_spot: char, target_spot: char) -> usize {
     let start = cycle.find(current_spot).unwrap() + 1;
     // Find next end after start
 
-    let end = cycle[start..].find(target_spot).unwrap() + 1;
-    end
+    cycle[start..].find(target_spot).unwrap() + 1
 }
 fn part_a(question: Question) -> u32 {
     let instruction = &get_question_data_lines(ChallengeDay::Day2, question)[0];
@@ -32,7 +31,7 @@ fn run_robot(instruction: &String) -> u32 {
         distance += d as u32;
         current_spot = next_spot;
     }
-    distance as u32
+    distance
 }
 
 fn part_b(question: Question) -> u32 {

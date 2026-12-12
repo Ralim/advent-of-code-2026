@@ -181,7 +181,7 @@ fn part_b(question: Question) -> u32 {
     // Now that we know the middle node id, we walk around breadth-first assigning co-ords relatively around the grid
     let coords = project_grid_to_2d(&adjacency_list, given_node_coords);
     println!("7 {:?}", coords.get(&7).unwrap());
-    println!("2026 {:?}", coords.get(&2026).unwrap());
+    println!("2026 {:?}", coords.get(&2026));
     0
 }
 
